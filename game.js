@@ -2,74 +2,156 @@
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
+import { EffectComposer } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js';
+
+import { RenderPass } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js';
+
+import { SSAOPass } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/SSAOPass.js';
+
+import { UnrealBloomPass } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+import { OutputPass } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js';
+
 import {createWorld} from './world.js';
 import {Player} from './player.js';
 import {Enemies} from './enemies.js';
 import {Weapon} from './weapons.js';
 
-const loading=document.getElementById('loading');
-const menu=document.getElementById('menu');
-const hud=document.getElementById('hud');
-const pauseScreen=document.getElementById('pauseScreen');
-const gameOver=document.getElementById('gameOver');
+const $=id=>document.getElementById(id);
 
+const loading=$('loading');
+const menu=$('menu');
+const hud=$('hud');
+const pauseScreen=$('pauseScreen');
+const gameOver=$('gameOver');
+
+// Scene
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x899397);
+scene.background=new THREE.Color(0x89999f);
+scene.fog=new THREE.FogExp2(0x89999f,.0045);
 
+// Camera
 const camera=new THREE.PerspectiveCamera(
-  75,innerWidth/innerHeight,.1,250
+  75,
+  innerWidth/innerHeight,
+  .1,
+  250
 );
 
+// Renderer
 const renderer=new THREE.WebGLRenderer({
   antialias:true,
-  powerPreference:'high-performance'
+  powerPreference:'high-performance',
+  logarithmicDepthBuffer:false
 });
 
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio,1.5)
+);
+
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.15;
 
+renderer.setClearColor(0x89999f);
+
 document.body.appendChild(renderer.domElement);
 
+// Post-processing
+const composer=new EffectComposer(renderer);
+
+composer.addPass(new RenderPass(scene,camera));
+
+const ssaoPass=new SSAOPass(
+  scene,
+  camera,
+  innerWidth,
+  innerHeight
+);
+
+ssaoPass.kernelRadius=12;
+ssaoPass.minDistance=.002;
+ssaoPass.maxDistance=.15;
+
+composer.addPass(ssaoPass);
+
+const bloomPass=new UnrealBloomPass(
+  new THREE.Vector2(innerWidth,innerHeight),
+  .16,
+  .35,
+  .88
+);
+
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
 // Lighting
-scene.add(new THREE.HemisphereLight(
-  0xdce8ef,0x343b3b,2
-));
+const ambient=new THREE.HemisphereLight(
+  0xc9d9e2,
+  0x343b3b,
+  1.7
+);
+
+scene.add(ambient);
 
 const sunlight=new THREE.DirectionalLight(
-  0xffe5c3,2.5
+  0xffe5c7,
+  3
 );
 
-sunlight.position.set(-25,40,20);
+sunlight.position.set(-30,45,25);
 sunlight.castShadow=true;
-sunlight.shadow.mapSize.set(2048,2048);
-sunlight.shadow.camera.left=-55;
-sunlight.shadow.camera.right=55;
-sunlight.shadow.camera.top=55;
-sunlight.shadow.camera.bottom=-55;
+
+sunlight.shadow.mapSize.width=2048;
+sunlight.shadow.mapSize.height=2048;
+
+sunlight.shadow.camera.left=-65;
+sunlight.shadow.camera.right=65;
+sunlight.shadow.camera.top=65;
+sunlight.shadow.camera.bottom=-65;
+
+sunlight.shadow.camera.near=.5;
+sunlight.shadow.camera.far=140;
+sunlight.shadow.bias=-.00015;
+sunlight.shadow.normalBias=.03;
+
 scene.add(sunlight);
 
-// World
+// Environment
 const world=createWorld(THREE,scene);
 
-// Player and AI
+// Player
 const player=new Player(
-  THREE,camera,world.colliders
+  THREE,
+  camera,
+  world.colliders
 );
 
+// AI
 const enemies=new Enemies(
-  THREE,scene,world.spawnPoints
+  THREE,
+  scene,
+  world.spawnPoints
 );
 
 // Weapon
 const weapon=new Weapon(
-  THREE,scene,camera
+  THREE,
+  scene,
+  camera
 );
 
+// Game state
 let score=0;
 let running=false;
 let ended=false;
@@ -77,10 +159,9 @@ let paused=false;
 
 const clock=new THREE.Clock();
 
-const $=id=>document.getElementById(id);
-
 function updateHUD() {
   $('health').textContent=player.health;
+
   $('healthFill').style.width=
     (player.health/150*100)+'%';
 
@@ -96,10 +177,13 @@ function updateHUD() {
 
 function showToast(text) {
   const toast=$('toast');
+
   toast.textContent=text;
   toast.style.display='block';
 
-  setTimeout(()=>{
+  clearTimeout(showToast.timer);
+
+  showToast.timer=setTimeout(()=>{
     toast.style.display='none';
   },900);
 }
@@ -112,10 +196,17 @@ function showHitmarker(headshot) {
 
   if(headshot) {
     head.style.display='block';
-    setTimeout(()=>head.style.display='none',800);
+
+    clearTimeout(showHitmarker.timer);
+
+    showHitmarker.timer=setTimeout(()=>{
+      head.style.display='none';
+    },800);
   }
 
-  setTimeout(()=>marker.style.display='none',130);
+  setTimeout(()=>{
+    marker.style.display='none';
+  },130);
 }
 
 function shoot() {
@@ -134,10 +225,11 @@ function shoot() {
 
     if(result.killed) {
       score+=result.headshot?150:100;
-      updateHUD();
 
       if(enemies.getRemaining()===0) {
+        updateHUD();
         finish(true);
+        return;
       }
     }
   }
@@ -177,6 +269,7 @@ function finish(victory) {
 
   ended=true;
   running=false;
+
   document.exitPointerLock();
 
   hud.style.display='none';
@@ -209,9 +302,11 @@ function resumeGame() {
 
   paused=false;
   pauseScreen.style.display='none';
+
   document.body.requestPointerLock();
 }
 
+// Input
 document.addEventListener('mousedown',e=>{
   if(e.button===0) shoot();
 });
@@ -221,11 +316,14 @@ document.addEventListener('keydown',e=>{
 });
 
 $('startButton').addEventListener('click',startGame);
+
 $('restartButton').addEventListener('click',()=>{
   location.reload();
 });
+
 $('resumeButton').addEventListener('click',resumeGame);
 
+// Pause
 document.addEventListener('pointerlockchange',()=>{
   if(!running || ended) return;
 
@@ -238,23 +336,29 @@ document.addEventListener('pointerlockchange',()=>{
   }
 });
 
-// Enemy HUD
+// Enemy target display
+const targetRay=new THREE.Raycaster();
+
 function updateTargetHUD() {
   if(!player.locked) {
     $('targetPanel').style.display='none';
     return;
   }
 
-  const ray=new THREE.Raycaster();
-  ray.setFromCamera(new THREE.Vector2(0,0),camera);
+  targetRay.setFromCamera(
+    new THREE.Vector2(0,0),
+    camera
+  );
 
   const targets=[];
 
   for(const enemy of enemies.list) {
-    if(enemy.alive) targets.push(...enemy.group.children);
+    if(enemy.alive) {
+      targets.push(...enemy.group.children);
+    }
   }
 
-  const hits=ray.intersectObjects(targets,false);
+  const hits=targetRay.intersectObjects(targets,false);
 
   if(!hits.length) {
     $('targetPanel').style.display='none';
@@ -269,6 +373,7 @@ function updateTargetHUD() {
   }
 
   $('targetPanel').style.display='block';
+
   $('targetHP').textContent=
     `${found.enemy.hp} / 150`;
 
@@ -276,7 +381,7 @@ function updateTargetHUD() {
     (found.enemy.hp/150*100)+'%';
 }
 
-// Game loop
+// Main loop
 function animate() {
   requestAnimationFrame(animate);
 
@@ -297,14 +402,22 @@ function animate() {
     updateHUD();
   }
 
-  renderer.render(scene,camera);
+  composer.render();
 }
 
 // Resize
 window.addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
+
   renderer.setSize(innerWidth,innerHeight);
+  composer.setSize(innerWidth,innerHeight);
+
+  ssaoPass.setSize(innerWidth,innerHeight);
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio,1.5)
+  );
 });
 
 updateHUD();
