@@ -5,93 +5,68 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OPERATION ZERO</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <div id="loading">
-    <h1>OPERATION ZERO</h1>
-    <p>LOADING CITY ENVIRONMENT...</p>
-  </div>
-
-  <div id="menu">
-    <div class="menu-content">
-      <div class="eyebrow">TACTICAL FPS EXPERIENCE</div>
-      <h1>OPERATION<br><span>ZERO</span></h1>
-      <p>URBAN COMBAT SIMULATION</p>
-      <button id="startButton">START OPERATION</button>
-      <div class="controls">
-        WASD MOVE　 SHIFT SPRINT　 SPACE JUMP<br>
-        LEFT CLICK FIRE　 RIGHT CLICK AIM　 R RELOAD　 ESC PAUSE
-      </div>
+    <div class="loading-content">
+      <div class="loading-logo">OPERATION ZERO</div>
+      <div class="loading-line"></div>
+      <p id="loading-text">LOADING CITY ENVIRONMENT...</p>
+      <div class="loading-small">INITIALIZING GAME SYSTEM</div>
     </div>
   </div>
 
-  <div id="hud">
-    <div class="topbar">
-      <div class="mission">
-        <small>MISSION 01</small>
-        <strong>URBAN ASSAULT</strong>
-      </div>
-      <div class="score">
-        <small>SCORE</small>
-        <strong id="score">000000</strong>
-      </div>
-      <div class="enemies-left">
-        <small>HOSTILES</small>
-        <strong id="remaining">08</strong>
-      </div>
+  <div id="game">
+    <div id="topbar">
+      <span>OPERATION ZERO</span>
+      <span id="status">CITY ARENA // ONLINE</span>
     </div>
 
     <div id="crosshair">
-      <span></span><span></span><span></span><span></span>
-      <i></i>
+      <span></span><span></span>
     </div>
 
-    <div id="hitmarker">×</div>
-    <div id="headshot">HEADSHOT</div>
-    <div id="reloadMessage">RELOADING</div>
-
-    <div id="targetPanel">
-      <div class="target-title">HOSTILE DETECTED</div>
-      <div class="target-bar">
-        <div id="targetBarFill"></div>
-      </div>
-      <div id="targetHP">150 / 150</div>
-    </div>
-
-    <div class="bottom-hud">
-      <div class="health-panel">
+    <div id="hud">
+      <div class="hud-box">
         <small>HEALTH</small>
-        <div class="health-number" id="health">150</div>
-        <div class="health-bar">
-          <div id="healthFill"></div>
-        </div>
+        <strong id="health">100</strong>
+        <div class="bar"><div id="health-bar"></div></div>
       </div>
 
-      <div class="ammo-panel">
-        <div>
-          <strong id="ammo">30</strong>
-          <span>/ <span id="reserve">120</span></span>
-        </div>
-        <small>ENERGY RIFLE</small>
+      <div class="hud-box">
+        <small>ENERGY</small>
+        <strong id="ammo">30</strong>
+        <div class="bar"><div id="ammo-bar"></div></div>
+      </div>
+
+      <div class="hud-box">
+        <small>SCORE</small>
+        <strong id="score">0000</strong>
       </div>
     </div>
 
-    <div id="toast"></div>
+    <div id="message">
+      <h1>OPERATION ZERO</h1>
+      <p>ENTER THE CITY ARENA</p>
+      <button id="start">START MISSION</button>
+      <p class="controls">WASD: MOVE | MOUSE: LOOK | CLICK: FIRE | R: RECHARGE</p>
+    </div>
+
+    <div id="result" class="hidden">
+      <h1>MISSION COMPLETE</h1>
+      <p id="final-score"></p>
+      <button id="restart">PLAY AGAIN</button>
+    </div>
   </div>
 
-  <div id="pauseScreen">
-    <h1>PAUSED</h1>
-    <button id="resumeButton">RESUME</button>
-  </div>
-
-  <div id="gameOver">
-    <div class="eyebrow">OPERATION COMPLETE</div>
-    <h1 id="resultTitle">MISSION FAILED</h1>
-    <p id="finalScore">SCORE: 0</p>
-    <button id="restartButton">PLAY AGAIN</button>
-  </div>
-
-  <script type="module" src="game.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./script.js"></script>
 </body>
 </html>
